@@ -1,9 +1,18 @@
-"""Strategy engine — generate differentiated credit strategies per segment.
+"""授信策略生成模块 — 按客户分层生成差异化信贷策略。
 
-Strategies:
-  strong_positive  → rate cut + credit limit increase
-  neutral          → maintain & watch
-  no_adjustment    → post-loan monitoring
+策略逻辑（PoC 简化版）：
+  strong_positive（强利好）→ 利率下调 + 额度上浮
+    - 政策匹配度高，补贴+贴息直接降低企业融资成本
+    - 链主企业额外降息 5BP，因其对产业链带动作用更大
+  neutral（中性）→ 维持现状 + 进入观察名单
+    - 政策有一定相关性但直接受益有限，不宜贸然调整
+  no_adjustment（暂不调整）→ 加强贷后监控
+    - 政策匹配度低或财务改善有限，需关注潜在风险
+
+各字段含义：
+  rate_cut_bp: 降息幅度，单位 BP（1BP = 0.01%）
+  credit_limit_increase_pct: 额度上浮比例（0.15 = 15%）
+  credit_limit_increase_amount: 额度上浮绝对值（万元）
 """
 
 from __future__ import annotations
@@ -31,8 +40,9 @@ def generate_credit_strategies(
     """
     strat_rules = rules["strategy_generation"]
     sp_rules = strat_rules["strong_positive"]
-    neutral_rules = strat_rules["neutral"]
-    na_rules = strat_rules["no_adjustment"]
+    # neutral 和 no_adjustment 策略当前为固定逻辑，配置中的 action 字段预留后续扩展
+    _ = strat_rules["neutral"]        # 保留读取，后续可替换硬编码逻辑
+    _ = strat_rules["no_adjustment"]
 
     strategies: list[dict[str, Any]] = []
 

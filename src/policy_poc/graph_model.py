@@ -1,6 +1,12 @@
-"""Graph analysis — supply-chain graph construction and chain-leader detection.
+"""产业链图谱分析模块 — 构建供应链网络并识别链主企业。
 
-Uses networkx for graph operations.  PoC uses an undirected graph.
+PoC 简化方案：
+- 使用 networkx 无向图（不区分上下游方向）
+- 链主识别使用 degree centrality（度中心性）：连接度越高的节点越可能是链主
+- is_core 标记后续进入 customer_segmentation 用于分层提升
+
+东方电气和成发科技在 synthetic_data 中被设计为高连接度节点，
+因此大概率被识别为链主。
 """
 
 from __future__ import annotations
@@ -44,14 +50,17 @@ def build_supply_chain_graph(
 
 
 def compute_core_enterprises(graph: nx.Graph, top_n: int = 2) -> list[str]:
-    """Identify chain-leader enterprises by degree centrality.
+    """通过度中心性识别链主企业。
+
+    度中心性 = 节点连接数 / (总节点数 - 1)，反映企业在供应链中的连接广度。
+    连接度越高的节点，通常是整机集成或平台型链主企业。
 
     Args:
-        graph: Supply-chain graph.
-        top_n: Number of top enterprises to return.
+        graph: 供应链接图。
+        top_n: 返回前 N 个链主。
 
     Returns:
-        List of customer_ids with highest degree centrality.
+        度中心性最高的 customer_id 列表。
     """
     centrality = nx.degree_centrality(graph)
     sorted_nodes = sorted(centrality.items(), key=lambda x: x[1], reverse=True)

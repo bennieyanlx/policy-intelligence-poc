@@ -1,4 +1,8 @@
-"""Configuration loader — thin wrappers over io.load_yaml."""
+"""配置加载模块 — 对 io.load_yaml 的薄封装。
+
+settings.yaml: 项目路径、运行参数、日志配置
+rules.yaml: 业务规则（评分权重、分层阈值、策略参数）
+"""
 
 from __future__ import annotations
 

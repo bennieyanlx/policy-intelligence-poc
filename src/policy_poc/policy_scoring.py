@@ -1,6 +1,15 @@
-"""Policy scoring — rule-based parsing and intensity scoring.
+"""政策评分模块 — 基于规则引擎的政策文本解析与力度评分。
 
-No NLP models. Uses keyword matching and regex for percentage extraction.
+评分由三部分组成：
+  1. tone_score（基调分）：统计"支持/鼓励/培育/推动/促进"等关键词出现次数
+  2. tool_score（工具分）：正则提取补贴百分比和贴息百分比，乘以权重
+  3. breadth_score（广度分）：目标行业数量 × 行业权重
+
+raw_score = tone_score + tool_score + breadth_score
+normalized_score = raw_score / max_raw_score × 10（截断至 [0, 10]）
+
+PoC 简化：纯规则引擎，不调用 NLP 模型或外部服务。
+后续可替换为 NLP 打标 + 实体识别方案。
 """
 
 from __future__ import annotations
@@ -24,16 +33,16 @@ def score_policy(policy: PolicyDocument, rules: dict[str, Any]) -> PolicyScore:
     scoring_rules = rules["policy_scoring"]
     text = policy.text
 
-    # 1. Tone score — keyword counting
+    # 1. 基调分：统计"支持/鼓励/培育/推动/促进"等关键词出现频次
     tone_score = _compute_tone_score(text, scoring_rules)
 
-    # 2. Tool score — parse percentages for subsidy / interest discount
+    # 2. 工具分：正则提取"补贴3.5%"、"贴息2.2%"百分比，乘以权重；识别"税收减免"关键词
     tool_score, matched_tools = _compute_tool_score(text, scoring_rules)
 
-    # 3. Breadth score — number of matched industries
+    # 3. 广度分：受影响的行业数量 × 每个行业权重
     breadth_score = len(policy.target_industries) * scoring_rules["breadth"]["industry_weight"]
 
-    # 4. Raw and normalized
+    # 4. 综合：raw = 基调 + 工具 + 广度；归一化 = raw/max_raw*10，截断至 [0,10]
     raw_score = tone_score + tool_score + breadth_score
     max_raw = scoring_rules["max_raw_score"]
     normalized_score = min(raw_score / max_raw * 10, 10)
@@ -65,29 +74,34 @@ def _compute_tone_score(text: str, rules: dict[str, Any]) -> float:
 
 
 def _compute_tool_score(text: str, rules: dict[str, Any]) -> tuple[float, list[str]]:
-    """Extract tool scores from percentage mentions in text.
+    """从政策文本中提取政策工具力度分。
 
-    Looks for patterns like '补贴3.5%', '贴息2.2%', '税收减免'.
+    工具分 = 补贴百分比 × subsidy_weight
+           + 贴息百分比 × interest_discount_weight
+           + tax_reduction_weight（出现税收减免关键词即给固定分）
+
+    例如：文本含"补贴3.5%"和"贴息2.2%" →
+          tool_score = 3.5*10 + 2.2*5 + 3（税收减免）= 35 + 11 + 3 = 49
     """
     weights = rules["tool_weights"]
     score = 0.0
     matched: list[str] = []
 
-    # Subsidy: match "补贴X.X%" or "补贴X%"
+    # 补贴：正则匹配 "补贴3.5%" 或 "补贴3%"
     subsidy_match = re.search(r"补贴\s*(\d+(?:\.\d+)?)\s*%", text)
     if subsidy_match:
         pct = float(subsidy_match.group(1))
         score += pct * weights["subsidy"]
         matched.append(f"subsidy_{pct}%")
 
-    # Interest discount: match "贴息X.X%" or "贴息X%"
+    # 贴息：正则匹配 "贴息2.2%" 或 "贴息2%"
     discount_match = re.search(r"贴息\s*(\d+(?:\.\d+)?)\s*%", text)
     if discount_match:
         pct = float(discount_match.group(1))
         score += pct * weights["interest_discount"]
         matched.append(f"interest_discount_{pct}%")
 
-    # Tax reduction: keyword-based, fixed contribution
+    # 税收减免：关键词匹配，命中即给固定权重分
     if re.search(r"税收减免|加计扣除|税收优惠", text):
         score += weights["tax_reduction"]
         matched.append("tax_reduction")

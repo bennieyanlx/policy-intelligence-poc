@@ -1,8 +1,16 @@
-"""Report generation — summary stats, JSON output, and Markdown report."""
+"""报告生成模块 — 汇总统计、JSON 输出和 Markdown 报告。
+
+输出文件用途：
+- policy_score.json / macro_prediction.json : 结构化机器可读结果
+- customer_features.csv / credit_strategies.csv : 供 Excel 查看的明细表
+- summary.json : 关键统计指标汇总
+- report.md : 面向业务人员的可读报告
+
+注意：所有金额字段单位为万元，百分比在报告中格式化展示。
+"""
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -59,14 +67,16 @@ def generate_markdown_report(
     strategies_df: pd.DataFrame,
     summary: dict[str, Any],
 ) -> str:
-    """Generate a business-readable Markdown report.
+    """生成面向业务人员的 Markdown 报告。
+
+    包含六部分：政策评分 → 宏观预测 → 客户分层 → 强利好客户列表 → 策略概览 → 重要说明。
+    金额统一以万元显示；百分比以 xx.xx% 格式展示；BP 直接展示为数字。
 
     Returns:
-        Markdown string.
+        Markdown 字符串。
     """
+    # 仅强利好客户需单独展示明细表；中性/暂不调整仅统计不列明细
     sp_customers = strategies_df[strategies_df["segment"] == "strong_positive"]
-    neutral_customers = features_df[features_df["segment"] == "neutral"]
-    na_customers = features_df[features_df["segment"] == "no_adjustment"]
 
     lines: list[str] = []
 
@@ -164,11 +174,15 @@ def save_outputs(
     report_md: str,
     output_dir: str,
 ) -> None:
-    """Persist all outputs to the output directory.
+    """将所有输出持久化到 output_dir。
 
-    Files:
-        policy_score.json, macro_prediction.json, customer_features.csv,
-        credit_strategies.csv, summary.json, report.md
+    生成 6 个文件：
+    - policy_score.json      政策评分（结构化）
+    - macro_prediction.json  宏观预测（结构化）
+    - customer_features.csv  客户特征及分层明细
+    - credit_strategies.csv  逐户授信策略明细
+    - summary.json           汇总统计（供下游系统读取）
+    - report.md              业务可读报告
     """
     out = ensure_dir(output_dir)
 
