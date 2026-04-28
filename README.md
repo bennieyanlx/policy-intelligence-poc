@@ -2,61 +2,109 @@
 
 Policy Intelligence Analysis & Bank Credit Strategy Generation — Proof of Concept.
 
-## Purpose
+## 项目简介
 
-Validate the end-to-end feasibility of:
-- Ingesting policy text (regulatory, fiscal, industrial)
-- Parsing policy into structured rules and scoring policy intensity
-- Predicting industry credit growth and risk changes based on policy signals
-- Identifying supply-chain anchor enterprises and existing bank customers via graph modeling
-- Segmenting customers by policy impact (strong positive, neutral, no adjustment)
-- Generating differentiated credit strategies per segment
-- Producing a summary PoC report
+验证"政策智能分析与银行信贷策略生成"端到端流程的可行性。
+当前阶段所有数据均使用程序自动生成的模拟数据，不接入真实数据源。
 
-## PoC Pipeline
+## PoC 业务流程
 
 ```
-policy text input
-  → policy scoring
-    → macro prediction
-      → graph analysis
-        → customer feature engineering
-          → customer segmentation
-            → strategy generation
-              → result reporting
+政策文本输入 → 政策规则化解析与力度评分 → 宏观预测(行业信贷增速/风险)
+  → 产业链图谱分析(链主识别) → 客户特征工程 → 客户分层
+    → 授信策略生成 → PoC 结果报告
 ```
 
-## Module Overview
+## 项目结构
 
-| Module | Path | Responsibility |
-|--------|------|----------------|
-| `cli.py` | `src/policy_poc/cli.py` | Typer CLI entry point (`analyze` command placeholder) |
-| `config.py` | `src/policy_poc/config.py` | Load and validate YAML configuration files |
-| `schemas.py` | `src/policy_poc/schemas.py` | Data class / Pydantic model definitions (stub) |
-| `io.py` | `src/policy_poc/io.py` | Read/write utilities for data files (stub) |
-| `pipeline.py` | `src/policy_poc/pipeline.py` | Main orchestrator `run_policy_analysis_poc()` |
-| `policy_scoring.py` | `src/policy_poc/policy_scoring.py` | Policy text → structured rules + intensity scores |
-| `macro_model.py` | `src/policy_poc/macro_model.py` | Policy score → industry credit growth / risk forecast |
-| `graph_model.py` | `src/policy_poc/graph_model.py` | Supply chain graph + anchor enterprise identification |
-| `customer_segmentation.py` | `src/policy_poc/customer_segmentation.py` | Customer feature engineering + segmentation |
-| `strategy_engine.py` | `src/policy_poc/strategy_engine.py` | Segment → credit strategy rules |
-| `report.py` | `src/policy_poc/report.py` | PoC result aggregation and report generation |
+```
+policy-intelligence-poc/
+├── configs/
+│   ├── settings.yaml          # 项目配置 (路径、随机种子、日志)
+│   └── rules.yaml             # 业务规则 (评分权重、阈值、策略参数)
+├── data/
+│   ├── raw/                   # 原始政策文本
+│   ├── processed/outputs/     # PoC 输出文件
+│   └── samples/               # 示例数据
+├── src/policy_poc/
+│   ├── cli.py                 # Typer CLI (analyze / demo 命令)
+│   ├── config.py              # 配置加载
+│   ├── schemas.py             # Pydantic 数据模型
+│   ├── io.py                  # 文件读写工具
+│   ├── synthetic_data.py      # 模拟数据生成
+│   ├── pipeline.py            # 主流程编排
+│   ├── policy_scoring.py      # 政策规则化评分
+│   ├── macro_model.py         # 宏观预测 (线性回归)
+│   ├── graph_model.py         # 产业链图谱分析 (networkx)
+│   ├── customer_segmentation.py # 客户特征工程 + 分层
+│   ├── strategy_engine.py     # 授信策略生成
+│   └── report.py              # 报告生成 (JSON + Markdown)
+└── tests/
+    ├── test_smoke.py          # 导入和配置加载测试
+    └── test_pipeline.py       # 全流程集成测试
+```
 
-## Current Status
+## 安装
 
-**Scaffold only.** All modules contain TODOs, `raise NotImplementedError`, or empty stubs.
-No business logic, algorithms, models, or data connectors are implemented.
+```bash
+# 创建虚拟环境 (需要 Python >= 3.9)
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
-## Suggested Development Order
+# 安装项目及依赖
+pip install -e ".[dev]"
+```
 
-1. **Schemas & I/O** — Define data contracts (`schemas.py`) and file read/write helpers (`io.py`)
-2. **Config** — Wire up `config.py` to load `configs/settings.yaml` and `configs/rules.yaml`
-3. **CLI** — Implement `cli.py` so `analyze` parses args and invokes the pipeline
-4. **Pipeline** — Stitch module calls together in `pipeline.py`
-5. **Policy Scoring** — Implement rule-based policy parsing and scoring
-6. **Macro Model** — Build lightweight macro projection (heuristic or simple regression)
-7. **Graph Model** — Build supply chain graph and anchor detection
-8. **Customer Segmentation** — Feature engineering + rule-based segmentation
-9. **Strategy Engine** — Map segments to credit strategy templates
-10. **Report** — Generate output report in desired format
-11. **Tests** — Expand test coverage after each module is implemented
+## 运行
+
+```bash
+# 方式一：快速演示 (使用默认配置)
+policy-poc demo
+
+# 方式二：完整命令
+policy-poc analyze
+
+# 方式三：自定义配置
+policy-poc analyze --config configs/settings.yaml --rules configs/rules.yaml
+
+# 方式四：作为 Python 模块运行
+python -m policy_poc.cli demo
+```
+
+## 输出文件
+
+运行后，输出文件位于 `data/processed/outputs/`：
+
+| 文件 | 说明 |
+|------|------|
+| `policy_score.json` | 政策评分详情 (tone/tool/breadth/normalized) |
+| `macro_prediction.json` | 宏观预测 (信贷增速/不良率/增量规模) |
+| `customer_features.csv` | 客户特征与分层结果 |
+| `credit_strategies.csv` | 逐户授信策略 |
+| `summary.json` | 汇总统计 |
+| `report.md` | Markdown 业务报告 |
+
+## 运行测试
+
+```bash
+pytest
+```
+
+## 当前限制
+
+- 所有数据为模拟生成，不反映真实经济情况
+- 政策评分为简单规则引擎 (关键词 + 正则)，不使用 NLP 模型
+- 宏观模型为简化线性回归 (industry one-hot)，非严格计量经济学面板回归
+- 产业链图谱为模拟网络 (东方电气、成发科技设计为高连接度节点)
+- 客户分层基于阈值规则，未引入复杂优化
+- **不可直接用于真实授信决策**
+
+## 后续演进方向
+
+1. 接入真实政策库 (政府网站爬取 / 数据库同步)
+2. 接入银行真实客户和贷款数据
+3. 将宏观模型替换为正式面板回归或时间序列模型
+4. 引入 NLP 模型增强政策解析 (打标、实体识别、关系抽取)
+5. 增强产业链图谱 (接入工商数据、供应链票据数据)
+6. 增加授信策略模拟和回测
+7. 增加 Web API 或前端看板

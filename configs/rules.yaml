@@ -1,29 +1,43 @@
-# ---------------------------------------------------------------
-# Placeholder rule structures for PoC.
-# Real thresholds, keywords, and mappings will be populated later.
-# ---------------------------------------------------------------
-
 policy_scoring:
-  # Keywords and patterns for policy intensity scoring
-  keywords: {}
-  intensity_levels: []
-  # Scoring weights per policy dimension
-  weights: {}
+  tone_keywords:
+    support:
+      - 支持
+      - 鼓励
+      - 培育
+      - 推动
+      - 促进
+  tone_score:
+    strong_support_threshold: 5
+    strong_support_score: 5
+  tool_weights:
+    subsidy: 10
+    interest_discount: 5
+    tax_reduction: 3
+  breadth:
+    industry_weight: 2
+  max_raw_score: 70
 
-industry_mapping:
-  # Policy topic → industry sector mapping
-  topic_to_industry: {}
-  # Industry classification standard (e.g., GB/T 4754)
-  classification: ""
+macro_prediction:
+  base_credit_growth: 0.065
+  current_npl_rate: 0.0041
+  pmi_neutral: 50
+  pmi_coefficient: 0.003
+  min_credit_growth: 0
+  max_credit_growth: 0.25
+  min_npl_rate: 0.0005
+  max_npl_rate: 0.05
 
 customer_segmentation:
-  # Thresholds for segment assignment
-  thresholds: {}
-  # Segment labels
-  labels: []
+  strong_policy_score_threshold: 8
+  neutral_policy_score_threshold: 6
+  core_bonus_required: false
 
 strategy_generation:
-  # Segment → strategy template mapping
-  segment_strategy_map: {}
-  # Default strategy parameters
-  defaults: {}
+  strong_positive:
+    rate_cut_bp_base: 15
+    rate_cut_bp_core_bonus: 5
+    credit_limit_increase_pct: 0.15
+  neutral:
+    action: maintain
+  no_adjustment:
+    action: post_loan_monitoring

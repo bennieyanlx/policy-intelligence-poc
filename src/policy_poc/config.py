@@ -1,26 +1,17 @@
-"""Configuration loader (YAML-based placeholder)."""
+"""Configuration loader — thin wrappers over io.load_yaml."""
 
-from pathlib import Path
-from typing import Any, Dict
+from __future__ import annotations
 
-import yaml
+from typing import Any
 
-
-def load_yaml(path: Path) -> Dict[str, Any]:
-    """Load a YAML file and return its contents as a dict."""
-    # TODO: add validation
-    with open(path, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+from policy_poc.io import load_yaml
 
 
-def load_settings(config_dir: str = "configs") -> Dict[str, Any]:
-    """Load project settings from configs/settings.yaml."""
-    # TODO: merge with .env overrides
-    settings_path = Path(config_dir) / "settings.yaml"
-    return load_yaml(settings_path)
+def load_settings(path: str = "configs/settings.yaml") -> dict[str, Any]:
+    """Load project settings from a YAML file."""
+    return load_yaml(path)
 
 
-def load_rules(config_dir: str = "configs") -> Dict[str, Any]:
-    """Load business rules from configs/rules.yaml."""
-    rules_path = Path(config_dir) / "rules.yaml"
-    return load_yaml(rules_path)
+def load_rules(path: str = "configs/rules.yaml") -> dict[str, Any]:
+    """Load business rules from a YAML file."""
+    return load_yaml(path)
