@@ -1,0 +1,24 @@
+# ---------------------------------------------------------------
+# Base placeholder settings for PoC execution environment.
+# ---------------------------------------------------------------
+
+project:
+  name: "policy-intelligence-poc"
+  version: "0.1.0"
+  description: "Policy Intelligence PoC — scaffold only"
+
+paths:
+  data_raw: "data/raw"
+  data_processed: "data/processed"
+  data_samples: "data/samples"
+  configs: "configs"
+  output: "data/processed"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
+runtime:
+  # Placeholder for future runtime flags
+  dry_run: true
+  seed: 42

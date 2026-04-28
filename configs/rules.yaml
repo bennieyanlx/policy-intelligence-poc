@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------
+# Placeholder rule structures for PoC.
+# Real thresholds, keywords, and mappings will be populated later.
+# ---------------------------------------------------------------
+
+policy_scoring:
+  # Keywords and patterns for policy intensity scoring
+  keywords: {}
+  intensity_levels: []
+  # Scoring weights per policy dimension
+  weights: {}
+
+industry_mapping:
+  # Policy topic → industry sector mapping
+  topic_to_industry: {}
+  # Industry classification standard (e.g., GB/T 4754)
+  classification: ""
+
+customer_segmentation:
+  # Thresholds for segment assignment
+  thresholds: {}
+  # Segment labels
+  labels: []
+
+strategy_generation:
+  # Segment → strategy template mapping
+  segment_strategy_map: {}
+  # Default strategy parameters
+  defaults: {}
