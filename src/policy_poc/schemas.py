@@ -2,23 +2,37 @@
 
 All models are defined with Pydantic for validation and serialization.
 Fields are intentionally broad — detailed constraints deferred to later phases.
+
+Industry fields use Chinese text labels (e.g. 制造业, 新型工业化) throughout.
+``industry_code`` is kept only as a deprecated alias on CustomerProfile for
+backward compatibility with old synthetic-data pipeline code.
 """
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class PolicyDocument(BaseModel):
-    """A policy document ingested for analysis."""
+    """A policy document ingested for analysis.
+
+    ``industry`` stores the human-readable industry tags curated in the screening
+    workbook's ``政策方向`` column, for example ``["制造业", "新型工业化"]``.
+    ``target_industries`` is a deprecated alias kept for legacy compatibility;
+    new code should use ``industry`` directly.
+    """
 
     policy_id: str
     title: str
     text: str
     effective_date: str = ""
-    target_industries: list[str] = []
+    industry: list[str] = Field(default_factory=list)
+    target_industries: list[str] = Field(default_factory=list)
+    source_url: str = ""
+    source_file: str = ""
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class PolicyScore(BaseModel):
@@ -30,12 +44,19 @@ class PolicyScore(BaseModel):
     breadth_score: float = 0.0
     raw_score: float = 0.0
     normalized_score: float = 0.0
-    matched_tools: list[str] = []
-    matched_industries: list[str] = []
+    matched_tools: list[str] = Field(default_factory=list)
+    matched_industries: list[str] = Field(default_factory=list)
+    matched_tone_signals: list[dict] = Field(default_factory=list)
+    matched_tool_details: list[dict] = Field(default_factory=list)
+    matched_industry_details: list[dict] = Field(default_factory=list)
+    evidence_summary: dict = Field(default_factory=dict)
 
 
 class MacroPredictionResult(BaseModel):
-    """Predicted macro indicators and loan growth targets."""
+    """Predicted macro indicators and loan growth targets.
+
+    All industry fields use Chinese labels (e.g. 制造业, 新型工业化).
+    """
 
     policy_score: float = 0.0
     predicted_credit_growth: float = 0.0
@@ -43,13 +64,22 @@ class MacroPredictionResult(BaseModel):
     incremental_loan_amount: float = 0.0
     suggested_growth_target_low: float = 0.0
     suggested_growth_target_high: float = 0.0
+    target_industries_used: list[str] = Field(default_factory=list)
+    unknown_industries: list[str] = Field(default_factory=list)
+    industry_forecasts: list[dict] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class CustomerProfile(BaseModel):
-    """A bank customer (or prospect) master record."""
+    """A bank customer (or prospect) master record.
+
+    ``industry`` is the preferred field (Chinese label).
+    ``industry_code`` is a deprecated alias kept for legacy compatibility.
+    """
 
     customer_id: str
     customer_name: str
+    industry: str = ""
     industry_code: str = ""
     is_existing_customer: bool = False
     is_specialized_enterprise: bool = False
@@ -102,6 +132,6 @@ class PocReport(BaseModel):
 
     policy_score: Optional[PolicyScore] = None
     macro_prediction: Optional[MacroPredictionResult] = None
-    customer_features: list[CustomerFeature] = []
-    credit_strategies: list[CreditStrategy] = []
-    summary: dict = {}
+    customer_features: list[CustomerFeature] = Field(default_factory=list)
+    credit_strategies: list[CreditStrategy] = Field(default_factory=list)
+    summary: dict = Field(default_factory=dict)

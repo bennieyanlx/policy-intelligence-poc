@@ -62,8 +62,9 @@ def build_customer_features(
         # --- policy_match_score (0–10) ---
         match_score = 0.0
 
-        # Industry match
-        if row["industry_code"] in target_industries:
+        # Industry match — use "industry" field (Chinese label) with fallback to "industry_code"
+        cust_industry = str(row.get("industry", "") or row.get("industry_code", ""))
+        if cust_industry in target_industries:
             match_score += 4
 
         # Park bonus — key industrial parks

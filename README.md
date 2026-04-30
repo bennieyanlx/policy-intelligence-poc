@@ -108,3 +108,34 @@ pytest
 5. 增强产业链图谱 (接入工商数据、供应链票据数据)
 6. 增加授信策略模拟和回测
 7. 增加 Web API 或前端看板
+
+## 接入已筛选政策 Excel
+
+如果已经有筛选结果表，默认读取 `截图筛选结果_含原文` sheet：
+
+- `筛选结论 == 保留` 的行会作为有效政策数据
+- `原文全文_截断` 会作为政策文本输入评分引擎
+- `政策方向` 会被拆分为 `industry` 标签，自动剔除 `其他`
+- `industry` 标签会按 `configs/rules.yaml` 中的 `industry_mapping.direction_to_codes` 映射为下游宏观模型使用的 `target_industries`
+
+批量评分所有保留政策：
+
+```bash
+policy-poc score-excel --excel data/raw/your_screened_policies.xlsx
+```
+
+对第 1 条保留政策运行完整 PoC：
+
+```bash
+policy-poc analyze-excel --excel data/raw/your_screened_policies.xlsx --policy-index 0
+```
+
+输出文件位于 `data/processed/outputs/`，其中：
+
+| 文件 | 说明 |
+|------|------|
+| `valid_policies.csv` | 保留政策清单，包含 `industry`、`target_industries` 和文本 |
+| `valid_policies.jsonl` | 保留政策的结构化 JSONL |
+| `policy_scores.csv` | 批量政策评分汇总表 |
+| `policy_scores.jsonl` | 批量政策评分明细 JSONL |
+| `policy_scores_detailed.json` | 政策文本、行业、证据和评分的完整明细 |

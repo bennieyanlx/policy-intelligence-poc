@@ -1,21 +1,233 @@
 policy_scoring:
-  tone_keywords:
-    support:
-      - 支持
-      - 鼓励
-      - 培育
-      - 推动
-      - 促进
-  tone_score:
-    strong_support_threshold: 5
-    strong_support_score: 5
-  tool_weights:
-    subsidy: 10
-    interest_discount: 5
-    tax_reduction: 3
+  dimension_weights:
+    tone: 0.25
+    tool: 0.55
+    breadth: 0.20
+  tone:
+    max_score: 10
+    per_clause_cap: 3
+    categories:
+      strong_positive:
+        score: 2.0
+        keywords:
+          - 重点支持
+          - 优先支持
+          - 大力支持
+          - 加大支持
+          - 加快推进
+          - 加快构建
+          - 重点培育
+          - 强化保障
+          - 加大力度
+      positive:
+        score: 1.0
+        keywords:
+          - 支持
+          - 鼓励
+          - 促进
+          - 推动
+          - 培育
+          - 提升
+          - 壮大
+          - 完善
+          - 落实
+      weak_positive:
+        score: 0.5
+        keywords:
+          - 引导
+          - 探索
+          - 有条件
+          - 适时
+          - 稳妥推进
+          - 试点
+      negative:
+        score: -2.5
+        keywords:
+          - 不得
+          - 严禁
+          - 禁止
+          - 限制
+          - 不再支持
+          - 不予支持
+          - 不予补贴
+          - 不享受
+          - 退出
+          - 压减
+          - 取消
+  tools:
+    max_score: 10
+    diversity_bonus:
+      '2': 0.5
+      '3': 1.2
+      '5': 2.0
+    specificity_bonus:
+      has_rate_or_amount: 0.5
+      has_clear_beneficiary: 0.5
+    tool_rules:
+      subsidy:
+        label: 财政补贴/奖补
+        keywords:
+          - 补贴
+          - 补助
+          - 奖补
+          - 奖励
+          - 资助
+          - 后补助
+          - 财政支持
+        base_score: 1.8
+        max_score: 4.5
+        rate_score_factor: 0.40
+        rate_score_cap: 2.8
+        amount_score_bins:
+          - min_wan: 1000
+            score: 2.5
+          - min_wan: 500
+            score: 2.0
+          - min_wan: 100
+            score: 1.2
+          - min_wan: 1
+            score: 0.6
+      interest_discount:
+        label: 贷款贴息
+        keywords:
+          - 贴息
+          - 贷款贴息
+          - 融资贴息
+          - 利息补贴
+        base_score: 1.5
+        max_score: 3.8
+        rate_score_factor: 0.50
+        rate_score_cap: 2.2
+        amount_score_bins:
+          - min_wan: 500
+            score: 1.8
+          - min_wan: 100
+            score: 1.0
+          - min_wan: 1
+            score: 0.5
+      tax_reduction:
+        label: 税收优惠
+        keywords:
+          - 税收减免
+          - 税收优惠
+          - 加计扣除
+          - 增值税即征即退
+          - 所得税优惠
+          - 减按
+          - 免征
+        base_score: 2.2
+        max_score: 3.5
+        rate_score_factor: 0.15
+        rate_score_cap: 1.0
+      guarantee:
+        label: 融资担保/风险补偿
+        keywords:
+          - 融资担保
+          - 担保费补贴
+          - 风险补偿
+          - 贷款风险补偿
+          - 增信
+          - 担保支持
+        base_score: 1.8
+        max_score: 3.5
+        rate_score_factor: 0.20
+        rate_score_cap: 1.5
+      credit:
+        label: 信贷支持
+        keywords:
+          - 信贷支持
+          - 贷款支持
+          - 授信
+          - 专项贷款
+          - 优惠利率贷款
+          - 绿色信贷
+        base_score: 1.4
+        max_score: 3.0
+        rate_score_factor: 0.20
+        rate_score_cap: 1.2
+      procurement:
+        label: 政府采购/首购首用
+        keywords:
+          - 政府采购
+          - 首购首用
+          - 应用示范
+          - 示范应用
+          - 推广应用
+        base_score: 1.6
+        max_score: 3.0
+        rate_score_factor: 0.10
+        rate_score_cap: 0.8
+      fund:
+        label: 产业基金/专项资金
+        keywords:
+          - 产业基金
+          - 引导基金
+          - 专项资金
+          - 专项基金
+          - 基金支持
+        base_score: 1.8
+        max_score: 3.8
+        rate_score_factor: 0.10
+        rate_score_cap: 0.8
   breadth:
-    industry_weight: 2
-  max_raw_score: 70
+    max_score: 10
+    industry_weight: 2.5
+    chain_bonus: 1.0
+    regional_bonus: 1.0
+    industry_keywords:
+      制造业:
+        - 制造业
+        - 制造
+        - 装备制造
+      新型工业化:
+        - 新型工业化
+        - 工业化
+      智改数转:
+        - 智改数转
+        - 智能制造
+        - 数字化转型
+      5G:
+        - 5G
+        - 通信网络
+        - 信息传输
+      人工智能:
+        - 人工智能
+        - 大模型
+        - 智能
+      数字经济:
+        - 数字经济
+        - 数据产业
+        - 数据要素
+      新材料:
+        - 新材料
+        - 化学原料
+        - 化学纤维
+      稀土:
+        - 稀土
+      化工:
+        - 化工
+        - 化学
+      能源化工:
+        - 能源化工
+        - 能源
+      动力电池产业:
+        - 动力电池
+        - 电池回收
+      新能源汽车:
+        - 新能源汽车
+        - 智能网联汽车
+      装备制造:
+        - 装备制造
+        - 高端装备
+        - 能源装备
+
+industry_mapping:
+  direction_split_pattern: "[/／、,，;；|｜]+"
+  exclude_terms:
+    - 其他
+    - 其它
+    - 无
+    - 未分类
 
 macro_prediction:
   base_credit_growth: 0.065
@@ -26,6 +238,89 @@ macro_prediction:
   max_credit_growth: 0.25
   min_npl_rate: 0.0005
   max_npl_rate: 0.05
+  fallback_industries:
+    - 制造业
+    - 新型工业化
+    - 数字经济
+    - 新能源汽车
+    - 装备制造
+
+policy_panel:
+  freq: quarter
+  intensity_method: score_sum
+  allowed_industries:
+    - 制造业
+    - 新型工业化
+    - 智改数转
+    - 5G
+    - 人工智能
+    - 数字经济
+    - 新材料
+    - 稀土
+    - 化工
+    - 能源化工
+    - 动力电池产业
+    - 新能源汽车
+    - 装备制造
+
+simulated_macro:
+  random_seed: 42
+  default_pmi: 50.0
+  default_baseline:
+    credit_growth: 0.075
+    npl_rate: 0.018
+  policy_effect:
+    credit_growth_beta: 0.003
+    npl_rate_beta: 0.0008
+  noise:
+    enabled: true
+    credit_growth_std: 0.003
+    npl_rate_std: 0.0005
+  clip:
+    credit_growth_min: 0.0
+    credit_growth_max: 0.30
+    npl_rate_min: 0.0
+    npl_rate_max: 0.10
+  industry_baselines:
+    制造业:
+      credit_growth: 0.075
+      npl_rate: 0.018
+    新型工业化:
+      credit_growth: 0.082
+      npl_rate: 0.016
+    智改数转:
+      credit_growth: 0.088
+      npl_rate: 0.015
+    5G:
+      credit_growth: 0.095
+      npl_rate: 0.014
+    人工智能:
+      credit_growth: 0.105
+      npl_rate: 0.013
+    数字经济:
+      credit_growth: 0.098
+      npl_rate: 0.014
+    新材料:
+      credit_growth: 0.085
+      npl_rate: 0.017
+    稀土:
+      credit_growth: 0.078
+      npl_rate: 0.019
+    化工:
+      credit_growth: 0.065
+      npl_rate: 0.024
+    能源化工:
+      credit_growth: 0.068
+      npl_rate: 0.023
+    动力电池产业:
+      credit_growth: 0.102
+      npl_rate: 0.015
+    新能源汽车:
+      credit_growth: 0.100
+      npl_rate: 0.016
+    装备制造:
+      credit_growth: 0.080
+      npl_rate: 0.018
 
 customer_segmentation:
   strong_policy_score_threshold: 8

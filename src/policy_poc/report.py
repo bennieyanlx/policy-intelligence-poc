@@ -42,6 +42,9 @@ def build_summary(
             "raw_score": policy_score.raw_score,
             "normalized_score": policy_score.normalized_score,
             "matched_tools": policy_score.matched_tools,
+            "matched_industries": policy_score.matched_industries,
+            "evidence_summary": policy_score.evidence_summary,
+            "matched_tool_details": policy_score.matched_tool_details,
         },
         "macro_prediction": {
             "predicted_credit_growth": f"{macro_prediction.predicted_credit_growth * 100:.2f}%",
@@ -49,6 +52,9 @@ def build_summary(
             "incremental_loan_amount_wan": f"{macro_prediction.incremental_loan_amount:.1f}万元",
             "suggested_growth_target_low_wan": f"{macro_prediction.suggested_growth_target_low:.1f}万元",
             "suggested_growth_target_high_wan": f"{macro_prediction.suggested_growth_target_high:.1f}万元",
+            "target_industries_used": macro_prediction.target_industries_used,
+            "unknown_industries": macro_prediction.unknown_industries,
+            "warnings": macro_prediction.warnings,
         },
         "customer_summary": {
             "number_of_existing_customers": len(features_df),
@@ -90,22 +96,51 @@ def generate_markdown_report(
     lines.append("")
     lines.append(f"- **政策名称**：{summary['policy_title']}")
     lines.append(f"- **政策编号**：{summary['policy_id']}")
+    if summary.get("policy_industry"):
+        lines.append(f"- **政策方向/产业标签**：{', '.join(summary['policy_industry'])}")
+    if summary.get("source_url"):
+        lines.append(f"- **原文链接**：{summary['source_url']}")
     lines.append(f"- **基调分 (tone_score)**：{policy_score.tone_score}")
     lines.append(f"- **工具分 (tool_score)**：{policy_score.tool_score}")
     lines.append(f"- **广度分 (breadth_score)**：{policy_score.breadth_score}")
     lines.append(f"- **原始分 (raw_score)**：{policy_score.raw_score}")
     lines.append(f"- **归一化分 (normalized_score)**：{policy_score.normalized_score} / 10")
     lines.append(f"- **匹配工具**：{', '.join(policy_score.matched_tools) if policy_score.matched_tools else '无'}")
+    lines.append(f"- **匹配行业**：{', '.join(policy_score.matched_industries) if policy_score.matched_industries else '无'}")
+    if policy_score.evidence_summary:
+        contrib = policy_score.evidence_summary.get("weighted_contributions", {})
+        lines.append(
+            f"- **加权贡献**：基调 {contrib.get('tone', 0)}，"
+            f"工具 {contrib.get('tool', 0)}，广度 {contrib.get('breadth', 0)}"
+        )
+    positive_tool_evidence = [
+        item for item in policy_score.matched_tool_details
+        if item.get("type") != "__aggregate__" and item.get("score", 0) > 0
+    ]
+    if positive_tool_evidence:
+        lines.append("- **工具命中证据**：")
+        for item in positive_tool_evidence[:5]:
+            evidence = item.get("evidence", "")
+            if len(evidence) > 80:
+                evidence = evidence[:77] + "..."
+            lines.append(
+                f"  - {item.get('label', item.get('type'))}：{evidence} "
+                f"（score={item.get('score')}，certainty={item.get('certainty')}）"
+            )
 
     # --- 2. 宏观预测 ---
     lines.append("")
     lines.append("## 二、宏观预测结果")
     lines.append("")
+    if macro_prediction.target_industries_used:
+        lines.append(f"- **用于宏观预测的行业**：{', '.join(macro_prediction.target_industries_used)}")
     lines.append(f"- **预测行业信贷增速**：{macro_prediction.predicted_credit_growth * 100:.2f}%")
     lines.append(f"- **预测行业不良率**：{macro_prediction.predicted_npl_rate * 100:.4f}%")
     lines.append(f"- **增量信贷规模**：{macro_prediction.incremental_loan_amount:.1f} 万元")
     lines.append(f"- **建议增长目标（保守）**：{macro_prediction.suggested_growth_target_low:.1f} 万元")
     lines.append(f"- **建议增长目标（积极）**：{macro_prediction.suggested_growth_target_high:.1f} 万元")
+    if macro_prediction.warnings:
+        lines.append("- **预测提示**：" + "；".join(macro_prediction.warnings))
 
     # --- 3. 客户分层统计 ---
     lines.append("")
@@ -151,10 +186,10 @@ def generate_markdown_report(
     lines.append("")
     lines.append("## 六、重要说明")
     lines.append("")
-    lines.append("1. 本报告所有数据均为程序自动生成的模拟数据，仅用于验证 PoC 流程可行性。")
+    lines.append("1. 本报告政策文本和评分基于真实政策数据，credict_growth 和 npl_rate 基于模拟数据生成，仅用于验证 PoC 流程可行性。")
     lines.append("2. 政策评分基于规则引擎（关键词匹配 + 正则解析），不涉及 NLP 模型。")
     lines.append("3. 宏观预测使用简化的线性回归模型（行业 one-hot + policy_intensity + PMI），")
-    lines.append("   并非严格的计量经济学面板回归。")
+    lines.append("   并非严格的计量经济学面板回归；credict_growth 和 npl_rate 为模拟值。")
     lines.append("4. 产业链图谱为模拟网络（东方电气、成发科技设计为高连接度节点）。")
     lines.append("5. 客户分层和策略生成基于阈值规则，未引入复杂优化模型。")
     lines.append("6. **本结果不可直接用于真实授信决策。**")
